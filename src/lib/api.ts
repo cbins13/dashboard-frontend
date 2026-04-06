@@ -145,7 +145,7 @@ api.interceptors.response.use(
 
     applyCsrfFromHeaders(error.response?.headers as Record<string, unknown> | undefined)
 
-    const isRefreshEndpoint = originalRequest?.url?.includes('/auth/refresh')
+    const isAuthEndpoint = originalRequest?.url?.startsWith('/auth/') ?? false
     const is401 = error.response?.status === 401
     const is403 = error.response?.status === 403
     const responseMessage = error.response?.data?.message ?? ''
@@ -154,7 +154,7 @@ api.interceptors.response.use(
       (responseMessage === 'Invalid CSRF token.' ||
         responseMessage === 'Missing CSRF token or session context.')
 
-    if (isCsrfFailure && originalRequest && !isRefreshEndpoint && !originalRequest._csrfRetry) {
+    if (isCsrfFailure && originalRequest && !isAuthEndpoint && !originalRequest._csrfRetry) {
       originalRequest._csrfRetry = true
 
       try {
@@ -167,7 +167,7 @@ api.interceptors.response.use(
     }
 
     // Don't retry the refresh endpoint itself — that would cause an infinite loop
-    if (!is401 || !originalRequest || isRefreshEndpoint || originalRequest._retry) {
+    if (!is401 || !originalRequest || isAuthEndpoint || originalRequest._retry) {
       throw error
     }
 
