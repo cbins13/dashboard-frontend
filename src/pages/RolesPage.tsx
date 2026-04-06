@@ -1,16 +1,15 @@
 import { useEffect, useState, startTransition } from 'react'
 import type { AxiosError } from 'axios'
 import { useAuth } from '@/context/AuthContext'
-import { createRole, deleteRole, listRoles, updateRole } from '@/lib/roles'
+import { createRole, deleteRole, listRoles, syncModules, updateRole } from '@/lib/roles'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import Modal from '@/components/ui/Modal'
+import RolePermissionsModal from '@/components/roles/RolePermissionsModal'
 import RolesTable from '@/components/roles/RolesTable'
-import type { CreateRolePayload, RoleRecord, UpdateRolePayload } from '@/types/roles'
-
-type FormMode = 'create' | 'edit'
+import type { CreateRolePayload, RoleRecord, SyncModuleEntry } from '@/types/roles'
 
 type RoleFormState = {
   code: string
@@ -29,18 +28,14 @@ export default function RolesPage() {
   const [roles, setRoles] = useState<RoleRecord[]>([])
   const [isLoading, setIsLoading] = useState(true)
   const [isSaving, setIsSaving] = useState(false)
+  const [isPermissionsSaving, setIsPermissionsSaving] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [successMessage, setSuccessMessage] = useState<string | null>(null)
   const [formErrorMessage, setFormErrorMessage] = useState<string | null>(null)
-  const [formMode, setFormMode] = useState<FormMode>('create')
-  const [selectedRole, setSelectedRole] = useState<RoleRecord | null>(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
+  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false)
+  const [editRole, setEditRole] = useState<RoleRecord | null>(null)
+  const [isPermissionsModalOpen, setIsPermissionsModalOpen] = useState(false)
   const [formValues, setFormValues] = useState<RoleFormState>(initialFormState)
-  let submitLabel = 'Save Role'
-  if (isSaving) {
-    submitLabel = 'Saving...'
-  } else if (formMode === 'create') {
-    submitLabel = 'Create Role'
-  }
 
   const loadData = async () => {
     setErrorMessage(null)
@@ -67,54 +62,73 @@ export default function RolesPage() {
     void loadData()
   }, [state.isLoading, state.isAuthenticated])
 
-  const resetForm = () => {
-    setFormMode('create')
-    setSelectedRole(null)
-    setFormValues(initialFormState)
-    setFormErrorMessage(null)
-    setIsModalOpen(false)
+  const scheduleSuccessMessageClear = () => {
+    globalThis.setTimeout(() => setSuccessMessage(null), 3000)
   }
 
-  const handleSubmit = async () => {
+  const resetCreateForm = () => {
+    setFormValues(initialFormState)
     setFormErrorMessage(null)
+    setIsCreateModalOpen(false)
+  }
+
+  const handleCreate = async () => {
+    setFormErrorMessage(null)
+    setSuccessMessage(null)
     setIsSaving(true)
 
     try {
-      if (formMode === 'create') {
-        const payload: CreateRolePayload = {
-          code: formValues.code.trim(),
-          name: formValues.name.trim(),
-          status: formValues.status,
-        }
-        await createRole(payload)
-      } else if (selectedRole) {
-        const payload: UpdateRolePayload = {
-          name: formValues.name.trim(),
-          status: formValues.status,
-        }
-        await updateRole(selectedRole.id, payload)
+      const payload: CreateRolePayload = {
+        code: formValues.code.trim(),
+        name: formValues.name.trim(),
+        status: formValues.status,
       }
-
-      resetForm()
+      await createRole(payload)
+      resetCreateForm()
       await loadData()
+      setSuccessMessage('Role created successfully.')
+      scheduleSuccessMessageClear()
     } catch (error) {
       const axiosError = error as AxiosError<{ message?: string }>
-      setFormErrorMessage(axiosError.response?.data?.message ?? 'Failed to save role.')
+      setFormErrorMessage(axiosError.response?.data?.message ?? 'Failed to create role.')
     } finally {
       setIsSaving(false)
     }
   }
 
   const handleEdit = (role: RoleRecord) => {
-    setSelectedRole(role)
-    setFormMode('edit')
-    setFormValues({
-      code: role.code,
-      name: role.name,
-      status: role.status,
-    })
-    setFormErrorMessage(null)
-    setIsModalOpen(true)
+    setEditRole(role)
+    setIsPermissionsModalOpen(true)
+  }
+
+  const handlePermissionsSubmit = async (roleName: string, modules: SyncModuleEntry[]) => {
+    if (!editRole) return
+
+    setErrorMessage(null)
+    setSuccessMessage(null)
+    setIsPermissionsSaving(true)
+
+    try {
+      // Update role name if changed
+      if (roleName !== editRole.name) {
+        await updateRole(editRole.id, { name: roleName })
+      }
+
+      // Sync module permissions
+      await syncModules(editRole.id, { modules })
+
+      setIsPermissionsModalOpen(false)
+      setEditRole(null)
+      await loadData()
+      setSuccessMessage('Role permissions updated successfully.')
+      scheduleSuccessMessageClear()
+    } catch (error) {
+      const axiosError = error as AxiosError<{ message?: string }>
+      setErrorMessage(axiosError.response?.data?.message ?? 'Failed to update permissions.')
+      throw error
+    } finally {
+      setIsPermissionsSaving(false)
+    }
   }
 
   const handleDelete = async (role: RoleRecord) => {
@@ -122,9 +136,14 @@ export default function RolesPage() {
       return
     }
 
+    setErrorMessage(null)
+    setSuccessMessage(null)
+
     try {
       await deleteRole(role.id)
       await loadData()
+      setSuccessMessage('Role deleted successfully.')
+      scheduleSuccessMessageClear()
     } catch (error) {
       const axiosError = error as AxiosError<{ message?: string }>
       setErrorMessage(axiosError.response?.data?.message ?? 'Failed to delete role.')
@@ -141,11 +160,9 @@ export default function RolesPage() {
         <Button
           type="button"
           onClick={() => {
-            setFormMode('create')
-            setSelectedRole(null)
             setFormValues(initialFormState)
             setFormErrorMessage(null)
-            setIsModalOpen(true)
+            setIsCreateModalOpen(true)
           }}
         >
           Create Role
@@ -153,9 +170,9 @@ export default function RolesPage() {
       </div>
 
       <Modal
-        isOpen={isModalOpen}
-        onClose={resetForm}
-        title={formMode === 'create' ? 'Create Role' : `Edit ${selectedRole?.name}`}
+        isOpen={isCreateModalOpen}
+        onClose={resetCreateForm}
+        title="Create Role"
         description="Roles control access to modules."
       >
         <div className="space-y-4">
@@ -165,7 +182,6 @@ export default function RolesPage() {
               <Input
                 id="role-code"
                 value={formValues.code}
-                disabled={formMode === 'edit'}
                 onChange={(event) => setFormValues((current) => ({ ...current, code: event.target.value }))}
               />
             </div>
@@ -203,10 +219,10 @@ export default function RolesPage() {
           ) : null}
 
           <div className="flex gap-2">
-            <Button type="button" disabled={isSaving} onClick={() => void handleSubmit()}>
-              {submitLabel}
+            <Button type="button" disabled={isSaving} onClick={() => void handleCreate()}>
+              {isSaving ? 'Creating...' : 'Create Role'}
             </Button>
-            <Button type="button" variant="outline" onClick={resetForm}>
+            <Button type="button" variant="outline" onClick={resetCreateForm}>
               Cancel
             </Button>
           </div>
@@ -214,11 +230,13 @@ export default function RolesPage() {
       </Modal>
 
       <Card>
-        <CardHeader>
-          <CardTitle>Existing Roles</CardTitle>
-          <CardDescription>Manage roles and assign modules.</CardDescription>
-        </CardHeader>
         <CardContent className="space-y-4">
+          {successMessage ? (
+            <p className="rounded-md border border-emerald-300/70 bg-emerald-50 px-3 py-2 text-sm text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+              {successMessage}
+            </p>
+          ) : null}
+
           {errorMessage ? (
             <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-sm text-destructive">
               {errorMessage}
@@ -226,12 +244,31 @@ export default function RolesPage() {
           ) : null}
 
           {isLoading && <p className="text-sm text-muted-foreground">Loading roles...</p>}
-          {!isLoading && roles.length > 0 && <RolesTable roles={roles} onEdit={handleEdit} onDelete={handleDelete} />}
+          {!isLoading && roles.length > 0 ? (
+            <RolesTable
+              roles={roles}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+          ) : null}
           {!isLoading && roles.length === 0 && (
             <p className="text-sm text-muted-foreground">No roles found.</p>
           )}
         </CardContent>
       </Card>
+
+      <RolePermissionsModal
+        isOpen={isPermissionsModalOpen}
+        onClose={() => {
+          if (!isPermissionsSaving) {
+            setIsPermissionsModalOpen(false)
+            setEditRole(null)
+          }
+        }}
+        role={editRole}
+        onSubmit={handlePermissionsSubmit}
+        isSubmitting={isPermissionsSaving}
+      />
     </div>
   )
 }

@@ -3,6 +3,7 @@ export interface AuthModule {
   code: string
   name: string
   route: string | null
+  ctrl: string
 }
 
 export interface AuthModuleCategory {

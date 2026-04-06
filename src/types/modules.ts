@@ -11,6 +11,7 @@ export interface ModuleCategoryRecord {
   code: string
   name: string
   sortOrder: number
+  status: 'ACTIVE' | 'INACTIVE'
   modules: ModuleRecord[]
 }
 
@@ -23,5 +24,18 @@ export interface CreateModulePayload {
 export interface UpdateModulePayload {
   name?: string
   route?: string | null
+  status?: 'ACTIVE' | 'INACTIVE'
+}
+
+export interface CreateModuleCategoryPayload {
+  code: string
+  name: string
+  sortOrder?: number
+  status?: 'ACTIVE' | 'INACTIVE'
+}
+
+export interface UpdateModuleCategoryPayload {
+  name?: string
+  sortOrder?: number
   status?: 'ACTIVE' | 'INACTIVE'
 }

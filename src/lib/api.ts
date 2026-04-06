@@ -71,7 +71,7 @@ api.interceptors.request.use(async (config: InternalAxiosRequestConfig) => {
     config.headers['Authorization'] = `Bearer ${_accessToken}`
   }
 
-  const mutatingMethods = ['post', 'patch', 'delete']
+  const mutatingMethods = ['post', 'put', 'patch', 'delete']
   if (
     mutatingMethods.includes(config.method?.toLowerCase() ?? '') &&
     !isAuthRoute &&

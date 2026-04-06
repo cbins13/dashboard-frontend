@@ -1,5 +1,12 @@
 import { api } from '@/lib/api'
-import type { CreateModulePayload, ModuleCategoryRecord, ModuleRecord, UpdateModulePayload } from '@/types/modules'
+import type {
+  CreateModuleCategoryPayload,
+  CreateModulePayload,
+  ModuleCategoryRecord,
+  ModuleRecord,
+  UpdateModuleCategoryPayload,
+  UpdateModulePayload,
+} from '@/types/modules'
 
 interface ApiResponse<T> {
   success: boolean
@@ -28,4 +35,18 @@ export async function updateModule(moduleId: number, payload: UpdateModulePayloa
 
 export async function deleteModule(moduleId: number) {
   await api.delete(`/modules/module/${moduleId}`)
+}
+
+export async function createModuleCategory(payload: CreateModuleCategoryPayload) {
+  const { data } = await api.post<ApiResponse<ModuleCategoryRecord>>('/modules/categories', payload)
+  return data.data
+}
+
+export async function updateModuleCategory(categoryId: number, payload: UpdateModuleCategoryPayload) {
+  const { data } = await api.patch<ApiResponse<ModuleCategoryRecord>>(`/modules/categories/${categoryId}`, payload)
+  return data.data
+}
+
+export async function deleteModuleCategory(categoryId: number) {
+  await api.delete(`/modules/categories/${categoryId}`)
 }

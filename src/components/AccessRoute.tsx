@@ -1,5 +1,6 @@
 import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
+import UnauthorizedPage from '@/pages/UnauthorizedPage'
 import type { ReactNode } from 'react'
 
 interface AccessRouteProps {
@@ -32,7 +33,7 @@ export default function AccessRoute({ children, requiredModule, requiredCategory
   }
 
   if (!allowed) {
-    return <Navigate to="/dashboard" replace />
+    return <UnauthorizedPage />
   }
 
   return children ?? <Outlet />

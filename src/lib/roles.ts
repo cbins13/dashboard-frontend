@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { AssignModulePayload, CreateRolePayload, RoleRecord, UpdateRolePayload } from '@/types/roles'
+import type { AssignModulePayload, CreateRolePayload, RoleRecord, SyncModulesPayload, UpdateRolePayload } from '@/types/roles'
 
 interface ApiResponse<T> {
   success: boolean
@@ -37,4 +37,9 @@ export async function assignModule(roleId: number, payload: AssignModulePayload)
 
 export async function revokeModule(roleId: number, moduleId: number) {
   await api.delete(`/roles/${roleId}/modules/${moduleId}`)
+}
+
+export async function syncModules(roleId: number, payload: SyncModulesPayload) {
+  const { data } = await api.put<ApiResponse<RoleRecord>>(`/roles/${roleId}/modules`, payload)
+  return data.data
 }

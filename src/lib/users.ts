@@ -1,5 +1,5 @@
 import { api } from '@/lib/api'
-import type { CreateUserPayload, UpdateUserPayload, UserRecord } from '@/types/users'
+import type { AssignRolePayload, CreateUserPayload, UpdateUserPayload, UserRecord } from '@/types/users'
 
 interface ApiResponse<T> {
   success: boolean
@@ -28,4 +28,13 @@ export async function updateUser(userId: number, payload: UpdateUserPayload) {
 
 export async function deleteUser(userId: number) {
   await api.delete(`/users/${userId}`)
+}
+
+export async function assignRole(userId: number, payload: AssignRolePayload) {
+  const { data } = await api.post<ApiResponse<UserRecord>>(`/users/${userId}/roles`, payload)
+  return data.data
+}
+
+export async function revokeRole(userId: number, roleId: number) {
+  await api.delete(`/users/${userId}/roles/${roleId}`)
 }

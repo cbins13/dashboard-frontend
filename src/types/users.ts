@@ -1,3 +1,10 @@
+export interface UserRoleSummary {
+  id: number
+  code: string
+  name: string
+  status: 'ACTIVE' | 'INACTIVE'
+}
+
 export interface UserRecord {
   id: number
   username: string
@@ -6,6 +13,7 @@ export interface UserRecord {
   archived: 0 | 1
   createdon: string
   updatedon: string
+  roles?: UserRoleSummary[]
 }
 
 export interface CreateUserPayload {
@@ -22,4 +30,8 @@ export interface UpdateUserPayload {
   displayname?: string
   userstatus?: 'ACTIVE' | 'INACTIVE'
   archived?: 0 | 1
+}
+
+export interface AssignRolePayload {
+  roleId: number
 }

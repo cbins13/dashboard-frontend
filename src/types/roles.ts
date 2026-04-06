@@ -37,3 +37,12 @@ export interface AssignModulePayload {
   moduleId: number
   ctrl?: string
 }
+
+export interface SyncModuleEntry {
+  moduleId: number
+  ctrl: string
+}
+
+export interface SyncModulesPayload {
+  modules: SyncModuleEntry[]
+}

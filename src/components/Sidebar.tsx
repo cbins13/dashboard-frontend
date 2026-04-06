@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useMemo } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { cn } from '@/lib/utils'
@@ -9,11 +9,7 @@ interface SidebarCategory {
   code: string
   name: string
   route: string
-}
-
-interface SubNavItem {
-  label: string
-  path: string
+  modules: { label: string; path: string }[]
 }
 
 export default function Sidebar() {
@@ -21,14 +17,9 @@ export default function Sidebar() {
   const location = useLocation()
   const [expandedCategories, setExpandedCategories] = useState<Set<string>>(new Set(['USER_MANAGEMENT']))
 
-  const categories = (() => {
+  const categories = useMemo(() => {
     const seen = new Set<number>()
     const unique: SidebarCategory[] = []
-
-    const routeByCategoryCode: Record<string, string> = {
-      DASHBOARD: '/dashboard',
-      USER_MANAGEMENT: '/user-management',
-    }
 
     for (const role of state.user?.roles ?? []) {
       for (const category of role.categories ?? []) {
@@ -37,25 +28,25 @@ export default function Sidebar() {
         }
 
         seen.add(category.id)
+
+        const modules = (category.modules ?? [])
+          .filter((m) => m.route)
+          .map((m) => ({ label: m.name, path: m.route! }))
+
+        const route = modules[0]?.path ?? `/${category.code.toLowerCase().replace(/_/g, '-')}`
+
         unique.push({
           id: category.id,
           code: category.code,
           name: category.name,
-          route: routeByCategoryCode[category.code] ?? `/${category.code.toLowerCase()}`,
+          route,
+          modules,
         })
       }
     }
 
     return unique.sort((a, b) => a.name.localeCompare(b.name))
-  })()
-
-  const subNavItems: Record<string, SubNavItem[]> = {
-    USER_MANAGEMENT: [
-      { label: 'Users', path: '/user-management/users' },
-      { label: 'Roles', path: '/user-management/roles' },
-      { label: 'Modules', path: '/user-management/modules' },
-    ],
-  }
+  }, [state.user])
 
   const toggleCategory = (code: string) => {
     const updated = new Set(expandedCategories)
@@ -100,7 +91,7 @@ export default function Sidebar() {
       <nav className="space-y-1 p-4">
         {categories.map((category) => {
           const isExpanded = expandedCategories.has(category.code)
-          const hasSubItems = subNavItems[category.code]?.length > 0
+          const hasSubItems = category.modules.length > 1
           const isActive =
             location.pathname === category.route || location.pathname.startsWith(`${category.route}/`)
 
@@ -141,7 +132,7 @@ export default function Sidebar() {
 
               {isExpanded && (
                 <div className="ml-2 space-y-1 border-l border-muted py-1 pl-2">
-                  {subNavItems[category.code]?.map((item) => (
+                  {category.modules.map((item) => (
                     <Link
                       key={item.path}
                       to={item.path}

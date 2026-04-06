@@ -8,6 +8,8 @@ import ModulesPage from '@/pages/ModulesPage'
 import RolesPage from '@/pages/RolesPage'
 import UserManagementPage from '@/pages/UserManagementPage'
 import UsersPage from '@/pages/UsersPage'
+import ModuleCategoriesPage from '@/pages/ModuleCategoriesPage'
+import TestPage from '@/pages/TestPage'
 
 // Layout wrapper for protected routes
 function ProtectedLayout() {
@@ -78,7 +80,23 @@ const router = createBrowserRouter([
           </AccessRoute>
         ),
       },
+      {
+        path: 'user-management/module-categories',
+        element: (
+          <AccessRoute requiredCategory="USER_MANAGEMENT">
+            <ModuleCategoriesPage />
+          </AccessRoute>
+        ),
+      },
       { path: 'users', element: <Navigate to="/user-management/users" replace /> },
+      {
+        path: 'test-1',
+        element: (
+          <AccessRoute requiredModule="TEST">
+            <TestPage />
+          </AccessRoute>
+        ),
+      },
     ],
   },
   {

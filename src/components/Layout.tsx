@@ -1,11 +1,14 @@
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import { Button } from '@/components/ui/button'
 import Sidebar from '@/components/Sidebar'
+import { cn } from '@/lib/utils'
 
 export default function Layout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { state, logout } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
+  const isUsersRoute = location.pathname === '/user-management/users'
 
   const handleLogout = async () => {
     await logout()
@@ -36,10 +39,15 @@ export default function Layout({ children }: Readonly<{ children: React.ReactNod
 
         {/* Content */}
         <main className="flex-1 overflow-auto">
-          <div className="p-6">
-            <div className="mx-auto max-w-4xl">
-              {children}
-            </div>
+          <div
+            className={cn(
+              'mx-auto w-full',
+              isUsersRoute
+                ? 'px-4 py-4 sm:px-5 sm:py-5 lg:px-6'
+                : ' p-6',
+            )}
+          >
+            {children}
           </div>
         </main>
       </div>

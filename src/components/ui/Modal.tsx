@@ -1,14 +1,16 @@
 import { useEffect, type ReactNode } from 'react'
+import { cn } from '@/lib/utils'
 
 interface ModalProps {
   isOpen: boolean
   title: string
   description?: string
+  size?: 'default' | 'lg'
   onClose: () => void
   children: ReactNode
 }
 
-export default function Modal({ isOpen, title, description, onClose, children }: Readonly<ModalProps>) {
+export default function Modal({ isOpen, title, description, size = 'default', onClose, children }: Readonly<ModalProps>) {
   useEffect(() => {
     if (!isOpen) {
       return
@@ -40,7 +42,10 @@ export default function Modal({ isOpen, title, description, onClose, children }:
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-2xl rounded-lg border border-border bg-background shadow-xl"
+        className={cn(
+          'w-full rounded-lg border border-border bg-background shadow-xl',
+          size === 'lg' ? 'max-w-4xl' : 'max-w-2xl',
+        )}
         onClick={(event) => event.stopPropagation()}
       >
         <div className="border-b border-border px-5 py-4">
