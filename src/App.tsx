@@ -9,6 +9,7 @@ import RolesPage from '@/pages/RolesPage'
 import UserManagementPage from '@/pages/UserManagementPage'
 import UsersPage from '@/pages/UsersPage'
 import ModuleCategoriesPage from '@/pages/ModuleCategoriesPage'
+import PersonsPage from '@/pages/PersonsPage'
 import TestPage from '@/pages/TestPage'
 
 // Layout wrapper for protected routes
@@ -89,6 +90,14 @@ const router = createBrowserRouter([
         ),
       },
       { path: 'users', element: <Navigate to="/user-management/users" replace /> },
+      {
+        path: 'person-management/persons',
+        element: (
+          <AccessRoute requiredCategory="PERSON_MANAGEMENT">
+            <PersonsPage />
+          </AccessRoute>
+        ),
+      },
       {
         path: 'test-1',
         element: (
