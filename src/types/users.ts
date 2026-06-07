@@ -30,6 +30,7 @@ export interface UpdateUserPayload {
   displayname?: string
   userstatus?: 'ACTIVE' | 'INACTIVE'
   archived?: 0 | 1
+  roleId?: number
 }
 
 export interface AssignRolePayload {

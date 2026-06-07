@@ -11,6 +11,9 @@ import UsersPage from '@/pages/UsersPage'
 import ModuleCategoriesPage from '@/pages/ModuleCategoriesPage'
 import PersonsPage from '@/pages/PersonsPage'
 import TestPage from '@/pages/TestPage'
+import ISTSDBudgetPage from '@/pages/ISTSDBudgetPage'
+import FinanceHomePage from '@/pages/FinanceHomePage'
+import { ACCESS_CATEGORY, ACCESS_MODULE } from '@/types/permissions'
 
 // Layout wrapper for protected routes
 function ProtectedLayout() {
@@ -36,7 +39,7 @@ const router = createBrowserRouter([
       {
         path: 'dashboard',
         element: (
-          <AccessRoute requiredCategory="DASHBOARD">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.DASHBOARD}>
             <DashboardPage />
           </AccessRoute>
         ),
@@ -44,7 +47,7 @@ const router = createBrowserRouter([
       {
         path: 'dashboard/home',
         element: (
-          <AccessRoute requiredCategory="DASHBOARD">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.DASHBOARD}>
             <DashboardPage />
           </AccessRoute>
         ),
@@ -52,7 +55,7 @@ const router = createBrowserRouter([
       {
         path: 'user-management',
         element: (
-          <AccessRoute requiredCategory="USER_MANAGEMENT">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.USER_MANAGEMENT}>
             <UserManagementPage />
           </AccessRoute>
         ),
@@ -60,7 +63,7 @@ const router = createBrowserRouter([
       {
         path: 'user-management/users',
         element: (
-          <AccessRoute requiredCategory="USER_MANAGEMENT">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.USER_MANAGEMENT}>
             <UsersPage />
           </AccessRoute>
         ),
@@ -68,7 +71,7 @@ const router = createBrowserRouter([
       {
         path: 'user-management/roles',
         element: (
-          <AccessRoute requiredCategory="USER_MANAGEMENT">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.USER_MANAGEMENT}>
             <RolesPage />
           </AccessRoute>
         ),
@@ -76,7 +79,7 @@ const router = createBrowserRouter([
       {
         path: 'user-management/modules',
         element: (
-          <AccessRoute requiredCategory="USER_MANAGEMENT">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.USER_MANAGEMENT}>
             <ModulesPage />
           </AccessRoute>
         ),
@@ -84,7 +87,7 @@ const router = createBrowserRouter([
       {
         path: 'user-management/module-categories',
         element: (
-          <AccessRoute requiredCategory="USER_MANAGEMENT">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.USER_MANAGEMENT}>
             <ModuleCategoriesPage />
           </AccessRoute>
         ),
@@ -93,15 +96,33 @@ const router = createBrowserRouter([
       {
         path: 'person-management/persons',
         element: (
-          <AccessRoute requiredCategory="PERSON_MANAGEMENT">
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.PERSON_MANAGEMENT}>
             <PersonsPage />
+          </AccessRoute>
+        ),
+      },
+      {
+        path: 'finance/home',
+        element: (
+          <AccessRoute requiredCategory={ACCESS_CATEGORY.FINANCE_MANAGEMENT}>
+            <AccessRoute requiredModule={ACCESS_MODULE.FINANCE_MANAGEMENT_HOME}>
+              <FinanceHomePage />
+            </AccessRoute>
+          </AccessRoute>
+        ),
+      },
+      {
+        path: 'finance/budget/istsd',
+        element: (
+          <AccessRoute requiredModule={ACCESS_MODULE.ISTSD_BUDGET}>
+            <ISTSDBudgetPage />
           </AccessRoute>
         ),
       },
       {
         path: 'test-1',
         element: (
-          <AccessRoute requiredModule="TEST">
+          <AccessRoute requiredModule={ACCESS_MODULE.TEST}>
             <TestPage />
           </AccessRoute>
         ),

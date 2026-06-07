@@ -46,6 +46,7 @@ interface RoleManagementSectionProps {
   isSubmitting: boolean
   onAssignRole: (roleId: number) => Promise<UserRecord>
   onRevokeRole: (roleId: number) => Promise<UserRecord>
+  onPendingRoleChange?: (roleId: number | null) => void
 }
 
 const getErrorMessage = (error: unknown, fallback: string) => {
@@ -74,6 +75,7 @@ function RoleManagementSection({
   isSubmitting,
   onAssignRole,
   onRevokeRole,
+  onPendingRoleChange,
 }: Readonly<RoleManagementSectionProps>) {
   const [roles, setRoles] = useState<RoleRecord[]>([])
   const [assignedRoles, setAssignedRoles] = useState<UserRoleSummary[]>(() => user.roles ?? [])
@@ -89,6 +91,10 @@ function RoleManagementSection({
     setSelectedRoleId('')
     setErrorMessage(null)
   }, [user.id])
+
+  useEffect(() => {
+    onPendingRoleChange?.(selectedRoleId ? Number(selectedRoleId) : null)
+  }, [onPendingRoleChange, selectedRoleId])
 
   useEffect(() => {
     let isActive = true
@@ -263,9 +269,11 @@ export default function UserForm({
 
   const canManageRoles = mode === 'edit' && initialUserId !== null && !!onAssignRole && !!onRevokeRole
   const submitLabel = getSubmitLabel(mode, isSubmitting)
+  const [pendingRoleId, setPendingRoleId] = useState<number | null>(null)
 
   useEffect(() => {
     form.reset(buildDefaultValues(initialUser))
+    setPendingRoleId(null)
   }, [form, initialUserId, mode])
 
   const handleSubmit = async (values: UserFormValues) => {
@@ -285,6 +293,10 @@ export default function UserForm({
       displayname: values.displayname,
       userstatus: values.userstatus,
       archived: values.archived ? 1 : 0,
+    }
+
+    if (pendingRoleId) {
+      payload.roleId = pendingRoleId
     }
 
     if (values.password.trim()) {
@@ -334,6 +346,7 @@ export default function UserForm({
           isSubmitting={isRoleSubmitting}
           onAssignRole={onAssignRole}
           onRevokeRole={onRevokeRole}
+          onPendingRoleChange={setPendingRoleId}
         />
       ) : null}
 

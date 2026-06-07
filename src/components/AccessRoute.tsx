@@ -2,15 +2,34 @@ import { Navigate, Outlet } from 'react-router-dom'
 import { useAuth } from '@/context/AuthContext'
 import UnauthorizedPage from '@/pages/UnauthorizedPage'
 import type { ReactNode } from 'react'
+import type { AccessCategoryCode, AccessModuleCode } from '@/types/permissions'
 
-interface AccessRouteProps {
+type AccessRequirement =
+  | { requiredCategory: AccessCategoryCode; requiredModule?: never }
+  | { requiredModule: AccessModuleCode; requiredCategory?: never }
+
+type AccessRouteProps = AccessRequirement & {
   children?: ReactNode
-  requiredModule?: string
-  requiredCategory?: string
 }
 
 export default function AccessRoute({ children, requiredModule, requiredCategory }: Readonly<AccessRouteProps>) {
   const { state, canAccessModule, canAccessCategory } = useAuth()
+
+  const resolveModuleCategoryCode = (moduleCode: AccessModuleCode) => {
+    const targetModule = moduleCode.toUpperCase()
+
+    for (const role of state.user?.roles ?? []) {
+      for (const category of role.categories ?? []) {
+        for (const module of category.modules ?? []) {
+          if (module.code.toUpperCase() === targetModule) {
+            return category.code
+          }
+        }
+      }
+    }
+
+    return null
+  }
 
   if (state.isLoading) {
     return (
@@ -24,16 +43,22 @@ export default function AccessRoute({ children, requiredModule, requiredCategory
     return <Navigate to="/login" replace />
   }
 
-  let allowed = true
-
+  // Access hierarchy: Category > Module.
+  // If a module is requested, evaluate its parent category first.
   if (requiredCategory) {
-    allowed = canAccessCategory(requiredCategory)
-  } else if (requiredModule) {
-    allowed = canAccessModule(requiredModule)
-  }
+    if (!canAccessCategory(requiredCategory)) {
+      return <UnauthorizedPage />
+    }
+  } else {
+    const parentCategoryCode = resolveModuleCategoryCode(requiredModule)
 
-  if (!allowed) {
-    return <UnauthorizedPage />
+    if (parentCategoryCode && canAccessCategory(parentCategoryCode)) {
+      return children ?? <Outlet />
+    }
+
+    if (!canAccessModule(requiredModule)) {
+      return <UnauthorizedPage />
+    }
   }
 
   return children ?? <Outlet />
